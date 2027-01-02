@@ -18,6 +18,9 @@ public sealed class NIN(RotationModuleManager manager, Actor player) : Attackxan
         [Track("Out of combat Hide")]
         public Track<EnabledByDefault> Hide;
 
+        [Track("Automatically cancel Hide")]
+        public Track<UnhideStrategy> Unhide;
+
         [Track("Forked Raiju", MinLevel = 90, Action = AID.ForkedRaiju)]
         public Track<EnabledByDefault> ForkedRaiju;
 
@@ -26,6 +29,14 @@ public sealed class NIN(RotationModuleManager manager, Actor player) : Attackxan
 
         readonly Targeting IStrategyCommon.Targeting => Targeting.Value;
         readonly AOEStrategy IStrategyCommon.AOE => AOE.Value;
+    }
+
+    public enum UnhideStrategy
+    {
+        [Option("Always, except during a ROG or NIN solo duty")]
+        Enabled,
+        [Option("Never")]
+        Disabled,
     }
 
     public static RotationModuleDefinition Definition()
@@ -116,7 +127,7 @@ public sealed class NIN(RotationModuleManager manager, Actor player) : Attackxan
         Meisui = StatusLeft(SID.Meisui);
         TenriJindo = StatusLeft(SID.TenriJindoReady);
 
-        if (HiddenStatus && !NoUnhideZones.Contains(World.CurrentCFCID))
+        if (HiddenStatus && !NoUnhideZones.Contains(World.CurrentCFCID) && strategy.Unhide.Value == UnhideStrategy.Enabled)
             Hints.WantCancelStatus.Add(((uint)SID.Hidden, Player.InstanceID));
 
         (BestRangedAOETarget, NumRangedAOETargets) = SelectTarget(strategy, primaryTarget, 20, IsSplashTarget);
